@@ -69,7 +69,7 @@ workflows:
   # Google Play の登録前でも、Androidスマホに入れて動作確認できる。
   android-debug:
     name: Android テスト用APK
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     max_build_duration: 30
     environment:
       vars:
