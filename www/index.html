@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>飲みゲールーレット</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pink: #ff4d94;
+    --orange: #ff9d4d;
+    --yellow: #ffd23f;
+    --purple: #9b6bff;
+    --blue: #4f8bff;
+    --cyan: #3fe0d0;
+    --card: rgba(255,255,255,.06);
+    --card-strong: rgba(255,255,255,.09);
+    --text: #f5f2ff;
+    --text-dim: #c3b8e6;
+    --border: rgba(255,255,255,.10);
+  }
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body{
+    height: 100%; margin:0; padding:0;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    color: var(--text);
+    overscroll-behavior: none;
+    user-select: none;
+  }
+  body{ background: linear-gradient(165deg, #120a29 0%, #241150 45%, #351a5f 78%, #3a1c66 100%); }
+
+  #app{
+    position: relative;
+    height: 100vh; height: 100dvh;
+    display: flex; flex-direction: column; align-items: center;
+    overflow: hidden;
+    padding: max(12px, env(safe-area-inset-top)) 18px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .orb{ position:absolute; border-radius:50%; filter: blur(46px); opacity:.28; pointer-events:none; z-index:0; }
+  .orb1{ width:220px; height:220px; background: var(--pink); top:-60px; left:-60px; }
+  .orb2{ width:200px; height:200px; background: var(--purple); top:20%; right:-70px; opacity:.22; }
+  .orb3{ width:240px; height:240px; background: var(--cyan); bottom:-90px; left:10%; opacity:.16; }
+
+  header.topbar{ position: relative; z-index: 2; width:100%; display:flex; justify-content:flex-end; flex: 0 0 auto; }
+  .icon-btn{
+    width:38px; height:38px; border-radius:50%;
+    background: var(--card); border: 1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    color: var(--text-dim); cursor:pointer;
+  }
+  .icon-btn svg{ width:19px; height:19px; }
+
+  .title-wrap{ position:relative; z-index:2; flex: 0 0 auto; text-align:center; margin: 2px 0 clamp(6px, 1.6dvh, 14px); }
+  .title-line{
+    margin:0; font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800;
+    font-size: clamp(19px, 5.4vw, 25px); line-height:1.2; color: rgba(255,255,255,.92);
+  }
+  .title-line.accent{
+    font-weight:900; font-size: clamp(24px, 7vw, 32px);
+    background: linear-gradient(90deg, var(--pink), var(--orange), var(--yellow));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter: drop-shadow(0 0 14px rgba(255,77,148,.35));
+  }
+
+  .wheel-zone{ position:relative; z-index:2; flex: 1 1 auto; width:100%; min-height:0; display:flex; align-items:center; justify-content:center; }
+  .wheel-frame{ position:relative; width: min(74vw, 48vh, 320px); aspect-ratio: 1 / 1; }
+  .pointer-glow{
+    position:absolute; top:-6px; left:50%; transform:translateX(-50%);
+    width:46px; height:46px; border-radius:50%; background: var(--yellow); filter: blur(14px); opacity:.55; z-index:4;
+  }
+  .pointer{
+    position:absolute; top:-2%; left:50%; transform: translateX(-50%); width:0; height:0; z-index:5;
+    border-left: 13px solid transparent; border-right: 13px solid transparent; border-top: 22px solid var(--yellow);
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.45));
+  }
+  .wheel-ring{
+    width:100%; height:100%; border-radius:50%; position:relative;
+    background: linear-gradient(140deg, #513580, #1c1440 70%);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 0 40px rgba(155,107,255,.35), 0 25px 55px -18px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.04);
+    padding: 9px;
+  }
+  .wheel-colors{
+    position:absolute; inset:9px; border-radius:50%;
+    box-shadow: inset 0 0 22px rgba(0,0,0,.3), inset 0 0 0 1px rgba(255,255,255,.06);
+    transition: transform 3.9s cubic-bezier(.11,.84,.14,1);
+  }
+  .wheel-labels{ position:absolute; inset:9px; border-radius:50%; pointer-events:none; transition: opacity .22s ease; }
+  .wheel-labels.spinning{ opacity: 0; }
+  .wheel-labels .seg-label{
+    position:absolute; top:50%; left:50%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+  }
+  .seg-label svg{ display:block; margin:0 auto 3px; opacity:.96; }
+  .seg-label .seg-text{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:700; color:#fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,.5); line-height:1.2;
+  }
+  .hub{
+    position:absolute; top:50%; left:50%; transform: translate(-50%,-50%);
+    width:20%; height:20%; border-radius:50%;
+    background: radial-gradient(circle at 35% 28%, #fffbe9, var(--yellow) 55%, #d99a12 100%);
+    box-shadow: 0 0 0 5px #1c1440, 0 4px 14px rgba(0,0,0,.5);
+    z-index:6;
+  }
+  .hub::after{
+    content:""; position:absolute; top:16%; left:22%; width:34%; height:20%;
+    background: rgba(255,255,255,.7); border-radius:50%; filter: blur(2px);
+  }
+
+  .bottom-zone{
+    position:relative; z-index:2; flex: 0 0 auto; width:100%;
+    display:flex; flex-direction:column; align-items:center;
+    gap: clamp(8px, 1.6dvh, 14px); padding-top: clamp(6px, 1.4dvh, 12px);
+  }
+
+  #spinBtn{
+    width: min(80vw, 320px);
+    display:flex; align-items:center; justify-content:center; gap:9px;
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:900;
+    font-size: clamp(16px, 4.6vw, 19px); letter-spacing:.03em;
+    color:#fff; border:none; border-radius:999px;
+    padding: clamp(12px, 1.9dvh, 16px) 0;
+    background: linear-gradient(90deg, var(--pink), var(--orange), var(--purple));
+    box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 12px 28px -10px rgba(255,77,148,.6), 0 0 24px -4px rgba(155,107,255,.55);
+    cursor:pointer;
+  }
+  #spinBtn svg{ width:20px; height:20px; }
+  #spinBtn:active{ transform: scale(.97); }
+  #spinBtn:disabled{ opacity:.5; }
+
+  .disclaimer{ width:100%; max-width: 340px; background: var(--card); border:1px solid var(--border); border-radius: 14px; padding: 9px 14px; text-align:center; }
+  .disclaimer-row{ display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom: 3px; }
+  .age-badge{
+    width:19px; height:19px; border-radius:50%; flex-shrink:0;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:800; color:#fff;
+  }
+  .disclaimer-row span.label{ font-size:12px; font-weight:700; color: var(--text); }
+  .disclaimer p{ margin:0; font-size:10.5px; color: var(--text-dim); line-height:1.6; }
+
+  .ad-banner{
+    width:100%; max-width: 340px; height: clamp(46px, 8dvh, 56px);
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    background: rgba(255,255,255,.04); border: 1px dashed var(--border); border-radius: 12px;
+  }
+  .ad-badge{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:10px;
+    color:#0f1a24; background: var(--yellow); border-radius:5px; padding: 2px 6px; flex-shrink:0; letter-spacing:.03em;
+  }
+  .ad-banner span.ad-text{ font-size:11px; color: var(--text-dim); }
+
+  /* modal (shared) */
+  .modal{
+    position:fixed; inset:0; background: rgba(8,5,20,.78);
+    display:flex; align-items:center; justify-content:center; z-index: 50; padding: 24px;
+    backdrop-filter: blur(3px);
+  }
+  .modal.hidden{ display:none; }
+  .modal-card{
+    background: linear-gradient(165deg, #2a2158, #1c1440); border: 1px solid var(--border);
+    border-radius: 24px; padding: 30px 24px 22px; text-align:center; max-width: 300px; width:100%;
+    box-shadow: 0 25px 60px -12px rgba(0,0,0,.65);
+  }
+  .result-icon-badge{
+    width:64px; height:64px; border-radius:50%; margin: 0 auto 12px;
+    display:flex; align-items:center; justify-content:center;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    box-shadow: 0 8px 20px -6px rgba(255,77,148,.55);
+  }
+  .result-icon-badge svg{ width:30px; height:30px; color:#fff; }
+  .result-text{ font-family:'M PLUS Rounded 1c', sans-serif; font-weight:900; font-size: 21px; line-height:1.4; margin: 0 0 4px; }
+  .result-desc{
+    font-size: 12.5px; color: var(--text-dim); line-height:1.7; margin: 8px 0 20px;
+    padding: 11px 13px; background: rgba(255,255,255,.05); border-radius: 12px;
+  }
+  .result-text.no-desc{ margin-bottom: 20px; }
+  .desc-title{ font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:17px; margin: 0 0 8px; }
+  .desc-body{ font-size:13px; color: var(--text-dim); line-height:1.75; margin:0 0 20px; }
+
+  .primary-btn, #closeModal{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:700; font-size:14.5px;
+    background: linear-gradient(90deg, var(--pink), var(--purple)); color:#fff;
+    border:none; border-radius:999px; padding: 12px 34px; cursor:pointer;
+    box-shadow: 0 10px 22px -8px rgba(255,77,148,.55);
+  }
+  .secondary-btn{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:700; font-size:14.5px;
+    background: rgba(255,255,255,.08); color: var(--text-dim);
+    border:1px solid var(--border); border-radius:999px; padding: 12px 26px; cursor:pointer;
+  }
+  .modal-btn-row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+
+  /* settings screen */
+  .screen{
+    position:fixed; inset:0; background: linear-gradient(165deg, #150c30 0%, #241150 55%, #331a5c 100%);
+    z-index: 40; display:flex; flex-direction:column;
+    padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+  }
+  .screen.hidden{ display:none; }
+  .screen header{ display:flex; align-items:center; gap: 12px; padding: 16px 16px 12px; }
+  .screen header h2{ font-family:'M PLUS Rounded 1c', sans-serif; font-size:16.5px; margin:0; }
+  .hint{ font-size:11px; color: var(--text-dim); padding: 0 16px 8px; line-height:1.6; }
+  #itemList{ margin:0; padding: 0 16px 20px; overflow-y:auto; flex:1; }
+  .section-title{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:12.5px;
+    color: var(--text-dim); letter-spacing:.04em; margin: 14px 2px 8px;
+  }
+  .section-title:first-child{ margin-top: 4px; }
+  .item-row{
+    display:flex; align-items:center; gap:11px;
+    background: var(--card-strong); border: 1px solid var(--border);
+    border-radius:14px; padding: 12px 13px; margin-bottom: 9px;
+  }
+  .item-row .item-icon{
+    width:22px; height:22px; flex-shrink:0; color:#fff; opacity:.9;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .item-row .item-icon svg{ width:20px; height:20px; }
+  .item-row .label{
+    flex:1; font-size:13.5px; display:flex; align-items:center; gap:6px;
+    cursor:pointer; -webkit-tap-highlight-color: rgba(255,255,255,.06);
+    padding: 4px 0; margin: -4px 0;
+  }
+  .item-row .label.off{ color: var(--text-dim); text-decoration: line-through; }
+  .item-row .label .chevron{
+    font-size:15px; color: var(--text-dim); opacity:.55; text-decoration:none;
+    margin-left: 1px;
+  }
+  .new-badge{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:9px;
+    color:#1a1030; background: var(--yellow); border-radius:5px; padding: 2px 5px; letter-spacing:.03em;
+  }
+  .switch{ position:relative; width:44px; height:26px; flex-shrink:0; }
+  .switch input{ opacity:0; width:0; height:0; }
+  .slider{ position:absolute; inset:0; background:#453b74; border-radius:999px; transition:.2s; cursor:pointer; }
+  .slider::before{ content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; }
+  input:checked + .slider{ background: var(--pink); }
+  input:checked + .slider::before{ transform: translateX(18px); }
+  .del-btn{ background:none; border:none; color: var(--text-dim); font-size:15px; cursor:pointer; padding: 2px 4px; flex-shrink:0; }
+  .add-item{ display:flex; gap:8px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .add-item input{
+    flex:1; background: var(--card-strong); border:1px solid var(--border);
+    border-radius:12px; padding: 11px 13px; color: var(--text); font-size:13.5px;
+  }
+  .add-item input::placeholder{ color: var(--text-dim); }
+  .add-item button{
+    background: linear-gradient(90deg, var(--cyan), var(--blue)); color:#0f1a24;
+    border:none; border-radius:12px; padding: 0 18px; font-weight:700; font-size:13.5px; cursor:pointer;
+  }
+
+  /* bonus CTA card */
+  .bonus-cta{
+    background: linear-gradient(160deg, rgba(255,77,148,.16), rgba(155,107,255,.16));
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 18px; padding: 16px 16px 18px; text-align:center; margin: 4px 0 10px;
+  }
+  .bonus-cta .bonus-gift{ width:22px; height:22px; margin: 0 auto 6px; color: var(--yellow); }
+  .bonus-cta h4{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:14px; margin: 0 0 4px; color:#fff;
+  }
+  .bonus-cta p{ font-size:11.5px; color: var(--text-dim); margin: 0 0 12px; line-height:1.6; }
+  .bonus-cta button{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:14px;
+    color:#fff; border:none; border-radius:999px; padding: 12px 22px; width:100%;
+    background: linear-gradient(90deg, var(--orange), var(--pink));
+    box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 10px 24px -8px rgba(255,77,148,.65), 0 0 20px -2px rgba(255,157,77,.5);
+    cursor:pointer;
+  }
+  .bonus-all-done{ text-align:center; font-size:11.5px; color: var(--text-dim); padding: 10px 0 4px; }
+
+  /* fake rewarded ad overlay */
+  .ad-overlay{
+    position:fixed; inset:0; z-index:60; background:#05030f;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .ad-overlay.hidden{ display:none; }
+  .ad-close{
+    position:absolute; top: max(16px, env(safe-area-inset-top)); right:16px;
+    width:34px; height:34px; border-radius:50%; background: rgba(255,255,255,.1);
+    border:1px solid rgba(255,255,255,.2); color:#fff; font-size:15px; cursor:pointer;
+  }
+  .ad-overlay-inner{ text-align:center; width: min(80vw, 300px); }
+  .ad-overlay-inner p{ color:#fff; font-family:'M PLUS Rounded 1c', sans-serif; font-weight:700; font-size:15px; margin: 0 0 16px; }
+  .ad-overlay-note{ font-size:11px !important; color: var(--text-dim) !important; font-weight:400 !important; margin-top:14px !important; }
+  .ad-progress-track{ width:100%; height:8px; background: rgba(255,255,255,.12); border-radius:999px; overflow:hidden; }
+  .ad-progress-fill{ width:0%; height:100%; background: linear-gradient(90deg, var(--pink), var(--orange)); border-radius:999px; }
+
+  /* reveal overlay */
+  .reveal-overlay{ position:fixed; inset:0; z-index:60; background: rgba(8,5,20,.92); display:flex; align-items:center; justify-content:center; padding:24px; }
+  .reveal-overlay.hidden{ display:none; }
+  .reveal-content{ text-align:center; width: min(86vw, 320px); }
+  .reveal-gift{
+    width:78px; height:78px; margin: 0 auto 8px; border-radius:50%;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    display:flex; align-items:center; justify-content:center; color:#fff;
+    box-shadow: 0 0 40px rgba(255,77,148,.6);
+    animation: giftPop .5s cubic-bezier(.3,1.6,.4,1);
+  }
+  .reveal-gift svg{ width:38px; height:38px; }
+  .reveal-get{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:900; font-size:26px;
+    background: linear-gradient(90deg, var(--yellow), var(--orange));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation: fadeUp .4s ease .1s both;
+  }
+  @keyframes giftPop{ 0%{ transform:scale(.3); opacity:0; } 100%{ transform:scale(1); opacity:1; } }
+  @keyframes fadeUp{ 0%{ opacity:0; transform:translateY(6px);} 100%{ opacity:1; transform:translateY(0);} }
+  @keyframes cardIn{ 0%{ opacity:0; transform: scale(.7) translateY(10px);} 100%{ opacity:1; transform: scale(1) translateY(0);} }
+  .reveal-cards{ display:flex; gap:10px; justify-content:center; margin: 6px 0 16px; flex-wrap:wrap; }
+  .reveal-card{
+    width: 88px; background: var(--card-strong); border:1px solid rgba(255,255,255,.18);
+    border-radius:14px; padding: 12px 8px; opacity:0;
+    animation: cardIn .45s cubic-bezier(.3,1.3,.4,1) forwards;
+    box-shadow: 0 0 18px -4px rgba(155,107,255,.5);
+  }
+  .reveal-card .item-icon{ width:24px; height:24px; margin:0 auto 6px; color:#fff; }
+  .reveal-card .new-tag{
+    display:inline-block; font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:9px;
+    color:#1a1030; background: var(--yellow); border-radius:5px; padding: 1px 5px; margin-bottom:5px;
+  }
+  .reveal-card .card-label{ font-size:11.5px; font-weight:700; color:#fff; line-height:1.3; }
+  .reveal-summary{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:15.5px; color:#fff;
+    margin: 4px 0 18px; animation: fadeUp .4s ease .1s both;
+  }
+
+  /* ============ モード選択(ホーム)画面 ============ */
+  #homeScreen{
+    position:fixed; inset:0; z-index:70;
+    background:
+      radial-gradient(circle at 78% 8%, rgba(168,207,194,.16) 0%, transparent 46%),
+      radial-gradient(circle at 16% 88%, rgba(155,107,255,.14) 0%, transparent 44%),
+      linear-gradient(170deg, #211f2e 0%, #2b2839 48%, #33303f 100%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding: max(20px, env(safe-area-inset-top)) 22px max(20px, env(safe-area-inset-bottom));
+    gap: clamp(14px, 3dvh, 26px); overflow:hidden;
+  }
+  #homeScreen.hidden{ display:none; }
+  #homeScreen::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background: linear-gradient(180deg, rgba(255,255,255,.04) 0%, transparent 30%);
+  }
+  .home-head{ text-align:center; position:relative; z-index:1; }
+  .home-head .home-kicker{
+    font-size:11px; color: rgba(255,255,255,.42); letter-spacing:.22em; margin:0 0 8px;
+  }
+  .home-head h1{
+    margin:0; font-family:'M PLUS Rounded 1c', sans-serif; font-weight:900;
+    font-size: clamp(26px, 8vw, 34px); line-height:1.25;
+    color: #f3f1f6; letter-spacing:.01em;
+  }
+  .home-head .home-rule{
+    width:46px; height:2px; margin: 12px auto 0; border-radius:2px;
+    background: linear-gradient(90deg, rgba(168,207,194,.9), rgba(155,107,255,.9));
+  }
+  .home-head p.home-sub{ margin: 12px 0 0; font-size:12.5px; color: rgba(255,255,255,.5); }
+  .mode-cards{ width:100%; max-width: 360px; display:flex; flex-direction:column; gap: clamp(12px, 2.4dvh, 18px); position:relative; z-index:1; }
+  .mode-card{
+    display:flex; align-items:center; gap:14px; text-align:left;
+    border-radius: 20px; padding: clamp(16px, 2.6dvh, 22px) 18px;
+    border:1px solid rgba(255,255,255,.14); cursor:pointer; width:100%;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+  }
+  .mode-card:active{ transform: scale(.985); }
+  .mode-card .mode-emoji{
+    width:54px; height:54px; border-radius:16px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:26px;
+  }
+  .mode-card h3{ margin:0 0 4px; font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:17px; }
+  .mode-card p{ margin:0; font-size:11.5px; line-height:1.6; }
+  .mode-card .mode-arrow{ margin-left:auto; font-size:20px; opacity:.5; }
+  .mode-card.party{
+    background: linear-gradient(140deg, rgba(255,77,148,.22), rgba(155,107,255,.2));
+    box-shadow: 0 14px 34px -14px rgba(255,77,148,.6);
+    color: #fff;
+  }
+  .mode-card.party .mode-emoji{ background: linear-gradient(135deg, var(--pink), var(--purple)); }
+  .mode-card.party p{ color: rgba(255,255,255,.72); }
+  .mode-card.talk{
+    background: linear-gradient(140deg, #fdfbf6, #f3efe6);
+    border-color: rgba(255,255,255,.4);
+    box-shadow: 0 14px 34px -14px rgba(0,0,0,.6);
+    color: #2e2a3d;
+  }
+  .mode-card.talk .mode-emoji{ background: linear-gradient(135deg, #7fb5a6, #a8cfc2); }
+  .mode-card.talk p{ color: #6b6478; }
+  .mode-card.talk .mode-arrow{ color:#6b6478; }
+  .home-foot{ font-size:10.5px; color: rgba(255,255,255,.4); text-align:center; line-height:1.6; max-width:300px; position:relative; z-index:1; }
+
+  /* ============ 会話モード ============ */
+  #talkScreen, #talkSettingsScreen{
+    --t-bg: #f7f4ec;
+    --t-ink: #2f2b3d;
+    --t-ink-dim: #77708a;
+    --t-accent: #4f8f7d;
+    --t-accent-soft: #a8cfc2;
+    --t-line: rgba(47,43,61,.12);
+    --t-card: #ffffff;
+    position:fixed; inset:0; z-index:45;
+    background: radial-gradient(circle at 15% 0%, #ffffff 0%, transparent 55%), var(--t-bg);
+    color: var(--t-ink);
+    display:flex; flex-direction:column; overflow:hidden;
+    padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+  }
+  #talkSettingsScreen{ z-index:46; overflow:visible; }
+  #talkScreen.hidden, #talkSettingsScreen.hidden{ display:none; }
+
+  .t-topbar{ display:flex; align-items:center; justify-content:space-between; padding: 14px 18px 4px; flex:0 0 auto; }
+  .t-icon-btn{
+    width:38px; height:38px; border-radius:50%; background:#fff;
+    border:1px solid var(--t-line); color: var(--t-ink-dim);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,.05);
+  }
+  .t-icon-btn svg{ width:19px; height:19px; }
+  .t-title{ text-align:center; flex:0 0 auto; padding: 2px 18px clamp(6px, 1.4dvh, 12px); }
+  .t-title h2{
+    margin:0; font-family:'M PLUS Rounded 1c', sans-serif; font-weight:900;
+    font-size: clamp(19px, 5.6vw, 23px); color: var(--t-ink);
+  }
+  .t-title p{ margin: 5px 0 0; font-size:11.5px; color: var(--t-ink-dim); }
+
+  .t-stage{ flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; padding: 0 18px; position:relative; }
+
+  /* 裏向きカード2枚 */
+  .t-deck{ display:flex; gap: clamp(14px, 5vw, 26px); align-items:center; justify-content:center; }
+  .t-deck.hidden{ display:none; }
+  .t-back-card{
+    width: min(34vw, 132px); aspect-ratio: 5 / 7;
+    border-radius: 16px; cursor:pointer; position:relative;
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.12) 0 6px, transparent 6px 12px),
+      linear-gradient(150deg, #4f8f7d, #35695c);
+    border: 3px solid #fff;
+    box-shadow: 0 14px 28px -12px rgba(47,43,61,.5);
+    display:flex; align-items:center; justify-content:center;
+    transition: transform .22s ease, box-shadow .22s ease;
+  }
+  .t-back-card:active{ transform: translateY(-4px); }
+  .t-back-card .q{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:900;
+    font-size: clamp(30px, 9vw, 40px); color: rgba(255,255,255,.9);
+  }
+  .t-back-card.dealing-left{ animation: dealLeft .5s cubic-bezier(.4,.1,.3,1) forwards; }
+  .t-back-card.dealing-right{ animation: dealRight .5s cubic-bezier(.4,.1,.3,1) forwards; }
+  .t-back-card.fading{ animation: cardFade .3s ease forwards; }
+  @keyframes dealLeft{
+    0%{ transform: translateX(0) rotateY(0deg) scale(1); }
+    100%{ transform: translateX(46%) rotateY(90deg) scale(1.1); opacity:0; }
+  }
+  @keyframes dealRight{
+    0%{ transform: translateX(0) rotateY(0deg) scale(1); }
+    100%{ transform: translateX(-46%) rotateY(-90deg) scale(1.1); opacity:0; }
+  }
+  @keyframes cardFade{ to{ opacity:0; transform: scale(.94); } }
+
+  /* お題カード(表面) */
+  .t-face-card{
+    width: min(84vw, 340px); min-height: min(52vh, 380px);
+    background: var(--t-card); border-radius: 22px;
+    border:1px solid var(--t-line);
+    box-shadow: 0 20px 44px -18px rgba(47,43,61,.42);
+    padding: 26px 22px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; gap:14px;
+    animation: flipIn .42s cubic-bezier(.25,1.1,.4,1) both;
+  }
+  .t-face-card.hidden{ display:none; }
+  @keyframes flipIn{
+    0%{ opacity:0; transform: rotateY(-75deg) scale(.9); }
+    100%{ opacity:1; transform: rotateY(0deg) scale(1); }
+  }
+  .t-category{
+    font-size:11px; font-weight:700; letter-spacing:.06em;
+    color: var(--t-accent); background: rgba(79,143,125,.1);
+    border-radius:999px; padding: 5px 13px;
+  }
+  .t-question{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800;
+    font-size: clamp(19px, 5.6vw, 25px); line-height:1.55; color: var(--t-ink);
+    margin:0; word-break: break-word;
+  }
+  .t-card-deco{ width:34px; height:2px; border-radius:2px; background: var(--t-accent-soft); }
+
+  .t-bottom{ flex:0 0 auto; padding: clamp(8px,1.8dvh,14px) 18px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .t-primary-btn{
+    width: min(80vw, 320px);
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size: clamp(15px, 4.4vw, 17px);
+    color:#fff; border:none; border-radius:999px; padding: clamp(12px,1.9dvh,15px) 0;
+    background: linear-gradient(90deg, #4f8f7d, #6aa894);
+    box-shadow: 0 12px 26px -12px rgba(79,143,125,.9);
+    cursor:pointer;
+  }
+  .t-primary-btn:active{ transform: scale(.97); }
+  .t-primary-btn:disabled{ opacity:.5; }
+  .t-hint{ font-size:11px; color: var(--t-ink-dim); text-align:center; }
+  .t-ad-banner{
+    width:100%; max-width:340px; height: clamp(44px, 7.5dvh, 54px);
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    background:#fff; border:1px dashed var(--t-line); border-radius:12px;
+  }
+  .t-ad-banner .ad-badge{ background: var(--t-accent-soft); color:#2c4a42; }
+  .t-ad-banner span.ad-text{ font-size:11px; color: var(--t-ink-dim); }
+  .t-empty{ text-align:center; color: var(--t-ink-dim); font-size:13px; line-height:1.8; padding: 20px; }
+
+  /* 会話モード設定画面 */
+  .t-sub{ font-size:11px; color: var(--t-ink-dim); padding: 0 18px 8px; line-height:1.6; }
+  .t-filter-bar{
+    display:flex; gap:7px; overflow-x:auto; padding: 2px 18px 12px;
+    flex:0 0 auto; -webkit-overflow-scrolling: touch; scrollbar-width:none;
+  }
+  .t-filter-bar::-webkit-scrollbar{ display:none; }
+  .t-chip{
+    flex:0 0 auto; white-space:nowrap; cursor:pointer;
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:700; font-size:12px;
+    color: var(--t-ink-dim); background:#fff; border:1px solid var(--t-line);
+    border-radius:999px; padding: 8px 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .t-chip.active{
+    color:#fff; background: var(--t-accent); border-color: var(--t-accent);
+    box-shadow: 0 4px 12px -4px rgba(79,143,125,.7);
+  }
+  .t-filter-empty{ text-align:center; font-size:12.5px; color: var(--t-ink-dim); padding: 28px 16px; line-height:1.8; }
+  #talkItemList{ flex:1; overflow-y:auto; padding: 0 18px 16px; }
+  .t-section-title{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:12px;
+    color: var(--t-ink-dim); letter-spacing:.04em; margin: 14px 2px 8px;
+  }
+  .t-item-row{
+    display:flex; align-items:center; gap:10px; background:#fff;
+    border:1px solid var(--t-line); border-radius:14px; padding: 12px 13px; margin-bottom:8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.03);
+  }
+  .t-item-row .t-label{
+    flex:1; font-size:13px; line-height:1.5; cursor:pointer; color: var(--t-ink);
+    display:flex; align-items:center; gap:6px; padding: 3px 0; margin: -3px 0;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .t-item-row .t-label.off{ color: var(--t-ink-dim); text-decoration: line-through; }
+  .t-item-row .t-label .chevron{ font-size:15px; color: var(--t-ink-dim); opacity:.5; text-decoration:none; flex-shrink:0; margin-left:auto; }
+  .t-switch{ position:relative; width:44px; height:26px; flex-shrink:0; }
+  .t-switch input{ opacity:0; width:0; height:0; }
+  .t-slider{ position:absolute; inset:0; background:#d8d3c8; border-radius:999px; transition:.2s; cursor:pointer; }
+  .t-slider::before{ content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+  .t-switch input:checked + .t-slider{ background: var(--t-accent); }
+  .t-switch input:checked + .t-slider::before{ transform: translateX(18px); }
+  .t-del-btn{ background:none; border:none; color: var(--t-ink-dim); font-size:15px; cursor:pointer; padding: 2px 4px; flex-shrink:0; }
+  .t-new-badge{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:9px;
+    color:#2c4a42; background: var(--t-accent-soft); border-radius:5px; padding:2px 5px; flex-shrink:0;
+  }
+  .t-add-area{ padding: 10px 18px calc(14px + env(safe-area-inset-bottom)); border-top:1px solid var(--t-line); background: rgba(255,255,255,.6); }
+  .t-add-area textarea{
+    width:100%; background:#fff; border:1px solid var(--t-line); border-radius:12px;
+    padding: 10px 12px; color: var(--t-ink); font-size:13px; font-family:inherit;
+    resize:none; height:56px; margin-bottom:8px;
+  }
+  .t-add-area textarea::placeholder{ color: var(--t-ink-dim); }
+  .t-add-row{ display:flex; gap:8px; }
+  .t-add-row select{
+    flex:1; background:#fff; border:1px solid var(--t-line); border-radius:12px;
+    padding: 10px 11px; color: var(--t-ink); font-size:12.5px; font-family:inherit;
+  }
+  .t-add-row button{
+    background: var(--t-accent); color:#fff; border:none; border-radius:12px;
+    padding: 0 20px; font-weight:700; font-size:13px; cursor:pointer; font-family:'M PLUS Rounded 1c', sans-serif;
+  }
+  .t-bonus-cta{
+    background: linear-gradient(140deg, rgba(79,143,125,.12), rgba(168,207,194,.22));
+    border:1px solid rgba(79,143,125,.22); border-radius:18px;
+    padding: 16px; text-align:center; margin: 6px 0 10px;
+  }
+  .t-bonus-cta h4{ font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:13.5px; margin:0 0 4px; color: var(--t-ink); }
+  .t-bonus-cta p{ font-size:11.5px; color: var(--t-ink-dim); margin:0 0 12px; line-height:1.6; }
+  .t-bonus-cta button{
+    width:100%; font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:13.5px;
+    color:#fff; border:none; border-radius:999px; padding: 12px 18px;
+    background: linear-gradient(90deg, #4f8f7d, #7fb5a6);
+    box-shadow: 0 10px 22px -10px rgba(79,143,125,.9); cursor:pointer;
+  }
+  .t-all-done{ text-align:center; font-size:11.5px; color: var(--t-ink-dim); padding: 10px 0 4px; }
+
+  /* 会話モード用モーダル */
+  .t-modal{
+    position:fixed; inset:0; background: rgba(47,43,61,.5); backdrop-filter: blur(3px);
+    display:flex; align-items:center; justify-content:center; z-index:65; padding:24px;
+  }
+  .t-modal.hidden{ display:none; }
+  .t-modal-card{
+    background:#fff; border-radius:22px; padding: 26px 22px 20px; text-align:center;
+    max-width:300px; width:100%; box-shadow: 0 25px 60px -14px rgba(0,0,0,.35);
+  }
+  .t-modal-card .t-modal-cat{
+    display:inline-block; font-size:11px; font-weight:700; color:#4f8f7d;
+    background: rgba(79,143,125,.1); border-radius:999px; padding:5px 13px; margin-bottom:12px;
+  }
+  .t-modal-card .t-modal-text{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:16.5px;
+    line-height:1.65; color:#2f2b3d; margin: 0 0 20px;
+  }
+  .t-modal-btn{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:700; font-size:14px;
+    background: #4f8f7d; color:#fff; border:none; border-radius:999px; padding: 11px 34px; cursor:pointer;
+  }
+  .t-modal-btn.ghost{ background: rgba(47,43,61,.07); color:#77708a; }
+  .t-modal-row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+
+  /* 会話モードの解放演出 */
+  .t-reveal{ position:fixed; inset:0; z-index:66; background: rgba(247,244,236,.96); display:flex; align-items:center; justify-content:center; padding:24px; }
+  .t-reveal.hidden{ display:none; }
+  .t-reveal-inner{ text-align:center; width:min(86vw, 330px); }
+  .t-reveal-gift{
+    width:76px; height:76px; margin:0 auto 10px; border-radius:50%;
+    background: linear-gradient(135deg, #4f8f7d, #a8cfc2); color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 14px 34px -12px rgba(79,143,125,.8);
+    animation: giftPop .5s cubic-bezier(.3,1.6,.4,1);
+  }
+  .t-reveal-gift svg{ width:36px; height:36px; }
+  .t-reveal-get{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:900; font-size:26px; color:#4f8f7d;
+    animation: fadeUp .4s ease .1s both;
+  }
+  .t-reveal-cards{ display:flex; flex-direction:column; gap:8px; margin: 6px 0 16px; }
+  .t-reveal-card{
+    background:#fff; border:1px solid rgba(79,143,125,.25); border-radius:14px;
+    padding: 11px 13px; text-align:left; opacity:0;
+    animation: cardIn .4s cubic-bezier(.3,1.3,.4,1) forwards;
+    box-shadow: 0 6px 16px -8px rgba(79,143,125,.5);
+  }
+  .t-reveal-card .rc-cat{ font-size:10px; color:#4f8f7d; font-weight:700; display:block; margin-bottom:3px; }
+  .t-reveal-card .rc-text{ font-size:12.5px; color:#2f2b3d; font-weight:700; line-height:1.5; }
+  .t-reveal-summary{
+    font-family:'M PLUS Rounded 1c', sans-serif; font-weight:800; font-size:15px; color:#2f2b3d;
+    margin: 4px 0 16px; animation: fadeUp .4s ease .1s both;
+  }
+
+  /* toast */
+  .toast{
+    position:fixed; left:50%; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(20px);
+    background: rgba(20,14,40,.96); color:#fff; border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding: 11px 18px; font-size:13px; font-weight:700;
+    font-family:'M PLUS Rounded 1c', sans-serif; z-index:90; opacity:0; pointer-events:none;
+    transition: opacity .2s ease, transform .2s ease; max-width: calc(100vw - 32px); text-align:center;
+    box-shadow: 0 10px 30px -10px rgba(0,0,0,.6);
+  }
+  .toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+  @media (prefers-reduced-motion: reduce){ *{ animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+
+  <header class="topbar" style="justify-content:space-between;">
+    <button class="icon-btn" id="partyHomeBtn" aria-label="モード選択に戻る">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 10.5L12 3.5l8.5 7"/><path d="M5.5 9.6V20h13V9.6"/>
+      </svg>
+    </button>
+    <button class="icon-btn" id="settingsBtn" aria-label="設定">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 13.5a7.7 7.7 0 000-3l2-1.5-2-3.5-2.4.6a7.6 7.6 0 00-2.6-1.5L14 2h-4l-.4 2.6a7.6 7.6 0 00-2.6 1.5l-2.4-.6-2 3.5 2 1.5a7.7 7.7 0 000 3l-2 1.5 2 3.5 2.4-.6a7.6 7.6 0 002.6 1.5L10 22h4l.4-2.6a7.6 7.6 0 002.6-1.5l2.4.6 2-3.5z"/>
+      </svg>
+    </button>
+  </header>
+
+  <div class="title-wrap">
+    <p class="title-line">飲みゲー</p>
+    <p class="title-line accent">ルーレット</p>
+  </div>
+
+  <div class="wheel-zone">
+    <div class="wheel-frame">
+      <div class="pointer-glow"></div>
+      <div class="pointer"></div>
+      <div class="wheel-ring">
+        <div class="wheel-colors" id="wheelColors"></div>
+        <div class="wheel-labels" id="wheelLabels"></div>
+      </div>
+      <div class="hub"></div>
+    </div>
+  </div>
+
+  <div class="bottom-zone">
+    <button id="spinBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 12a8 8 0 10-3 6.2"/><path d="M20 7v5h-5"/>
+      </svg>
+      まわす
+    </button>
+    <div class="disclaimer">
+      <div class="disclaimer-row">
+        <span class="age-badge">20</span>
+        <span class="label">飲酒は20歳になってから</span>
+      </div>
+      <p>無理な飲酒は絶対にNG。水分補給も忘れずに。</p>
+    </div>
+    <div class="ad-banner" id="adBanner">
+      <span class="ad-badge">AD</span>
+      <span class="ad-text">広告バナー(320×50)</span>
+    </div>
+  </div>
+
+  <!-- 結果ポップアップ -->
+  <div class="modal hidden" id="resultModal">
+    <div class="modal-card">
+      <div class="result-icon-badge" id="resultIconBadge"></div>
+      <div class="result-text" id="resultText"></div>
+      <div class="result-desc hidden" id="resultDesc"></div>
+      <button id="closeModal">OK</button>
+    </div>
+  </div>
+
+  <!-- 広告視聴の確認モーダル -->
+  <div class="modal hidden" id="bonusConfirmModal">
+    <div class="modal-card">
+      <div class="result-icon-badge" id="bonusConfirmIcon"></div>
+      <div class="desc-title">追加のお題をGET!</div>
+      <div class="desc-body" id="bonusConfirmText">広告を最後まで見ると、新しいお題をGETできます。</div>
+      <div class="modal-btn-row">
+        <button class="secondary-btn" id="bonusCancelBtn">キャンセル</button>
+        <button class="primary-btn" id="bonusWatchBtn">広告を見てGET</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ダミーのリワード広告 -->
+  <div class="ad-overlay hidden" id="adOverlay">
+    <button class="ad-close" id="adCloseBtn" aria-label="広告を閉じる">✕</button>
+    <div class="ad-overlay-inner">
+      <p>広告再生中...</p>
+      <div class="ad-progress-track"><div class="ad-progress-fill" id="adProgressFill"></div></div>
+      <p class="ad-overlay-note">(テスト用ダミー広告 / 実装時はAdMob Rewarded Adに置き換え)</p>
+    </div>
+  </div>
+
+  <!-- 解放演出 -->
+  <div class="reveal-overlay hidden" id="revealOverlay">
+    <div class="reveal-content" id="revealContent"></div>
+  </div>
+
+  <!-- 設定画面 -->
+  <div class="screen hidden" id="settingsScreen">
+    <header>
+      <button class="icon-btn" id="backBtn" aria-label="戻る">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>お題設定</h2>
+    </header>
+    <p class="hint">お題名をタップすると説明を表示、右のスイッチでON/OFFを切り替えられます。(2個以上はON推奨)</p>
+    <div id="itemList"></div>
+    <div class="add-item">
+      <input id="newItemInput" placeholder="新しいお題を追加" maxlength="24">
+      <button id="addItemBtn">追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ モード選択(ホーム)画面 ============ -->
+<div id="homeScreen">
+  <div class="home-head">
+    <p class="home-kicker">PARTY APP</p>
+    <h1>飲み会アプリ</h1>
+    <div class="home-rule"></div>
+    <p class="home-sub">今日はどっちで遊ぶ?</p>
+  </div>
+  <div class="mode-cards">
+    <button class="mode-card party" id="selectPartyMode">
+      <span class="mode-emoji">🎡</span>
+      <span>
+        <h3>飲みゲーモード</h3>
+        <p>ルーレットで飲み会をもっと盛り上げる</p>
+      </span>
+      <span class="mode-arrow">›</span>
+    </button>
+    <button class="mode-card talk" id="selectTalkMode">
+      <span class="mode-emoji">💬</span>
+      <span>
+        <h3>会話モード</h3>
+        <p>カードを引いてみんなで楽しく話そう</p>
+      </span>
+      <span class="mode-arrow">›</span>
+    </button>
+  </div>
+  <p class="home-foot">🔞 飲酒は20歳になってから。無理な飲酒は絶対にNG。</p>
+</div>
+
+<!-- ============ 会話モード ============ -->
+<div id="talkScreen" class="hidden">
+  <div class="t-topbar">
+    <button class="t-icon-btn" id="talkHomeBtn" aria-label="モード選択に戻る">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3.5 10.5L12 3.5l8.5 7"/><path d="M5.5 9.6V20h13V9.6"/>
+      </svg>
+    </button>
+    <button class="t-icon-btn" id="talkSettingsBtn" aria-label="お題設定">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 13.5a7.7 7.7 0 000-3l2-1.5-2-3.5-2.4.6a7.6 7.6 0 00-2.6-1.5L14 2h-4l-.4 2.6a7.6 7.6 0 00-2.6 1.5l-2.4-.6-2 3.5 2 1.5a7.7 7.7 0 000 3l-2 1.5 2 3.5 2.4-.6a7.6 7.6 0 002.6 1.5L10 22h4l.4-2.6a7.6 7.6 0 002.6-1.5l2.4.6 2-3.5z"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="t-title">
+    <h2>会話モード</h2>
+    <p id="talkSubText">好きな方のカードをタップして引いてみよう</p>
+  </div>
+
+  <div class="t-stage">
+    <div class="t-deck" id="talkDeck">
+      <div class="t-back-card" data-side="left"><span class="q">?</span></div>
+      <div class="t-back-card" data-side="right"><span class="q">?</span></div>
+    </div>
+    <div class="t-face-card hidden" id="talkFaceCard">
+      <div class="t-card-deco"></div>
+      <p class="t-question" id="talkQuestion"></p>
+    </div>
+  </div>
+
+  <div class="t-bottom">
+    <button class="t-primary-btn hidden" id="talkNextBtn">次のお題を引く</button>
+    <p class="t-hint" id="talkHint">カードは左右どちらを選んでもOK</p>
+    <div class="t-ad-banner">
+      <span class="ad-badge">AD</span>
+      <span class="ad-text">広告バナー(320×50)</span>
+    </div>
+  </div>
+</div>
+
+<!-- 会話モード:お題設定画面 -->
+<div id="talkSettingsScreen" class="hidden">
+  <div class="t-topbar">
+    <button class="t-icon-btn" id="talkSettingsBackBtn" aria-label="戻る">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div style="font-family:'M PLUS Rounded 1c',sans-serif;font-weight:800;font-size:16px;">会話のお題</div>
+    <div style="width:38px;"></div>
+  </div>
+  <p class="t-sub">お題をタップすると全文を表示、右のスイッチで出題ON/OFFを切り替えられます。</p>
+  <div class="t-filter-bar" id="talkFilterBar"></div>
+  <div id="talkItemList"></div>
+  <div class="t-add-area">
+    <textarea id="talkNewText" placeholder="新しいお題を入力(例:最近うれしかったことは?)" maxlength="80"></textarea>
+    <div class="t-add-row">
+      <select id="talkNewCategory"></select>
+      <button id="talkAddBtn">＋ 追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 会話モード:お題詳細モーダル -->
+<div class="t-modal hidden" id="talkDetailModal">
+  <div class="t-modal-card">
+    <span class="t-modal-cat" id="talkDetailCat"></span>
+    <p class="t-modal-text" id="talkDetailText"></p>
+    <button class="t-modal-btn" id="talkDetailClose">閉じる</button>
+  </div>
+</div>
+
+<!-- 会話モード:広告確認モーダル -->
+<div class="t-modal hidden" id="talkBonusConfirm">
+  <div class="t-modal-card">
+    <div style="font-size:38px;margin-bottom:6px;">🎁</div>
+    <p class="t-modal-text" id="talkBonusConfirmText">広告を最後まで見ると、新しいお題をGETできます。</p>
+    <div class="t-modal-row">
+      <button class="t-modal-btn ghost" id="talkBonusCancel">キャンセル</button>
+      <button class="t-modal-btn" id="talkBonusWatch">広告を見てGET</button>
+    </div>
+  </div>
+</div>
+
+<!-- 会話モード:解放演出 -->
+<div class="t-reveal hidden" id="talkReveal">
+  <div class="t-reveal-inner" id="talkRevealInner"></div>
+</div>
+
+<script src="ads.js"></script>
+<script>
+
+  let toastTimer = null;
+  function showToast(msg){
+    let el = document.getElementById('appToast');
+    if(!el){ el = document.createElement('div'); el.id = 'appToast'; el.className = 'toast'; document.body.appendChild(el); }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+  const STORAGE_KEY = 'nomikai_roulette_items_v6';
+
+  const ICONS = {
+    person: '<path d="M12 4.6a3.3 3.3 0 100 6.6 3.3 3.3 0 000-6.6z"/><path d="M5.3 19.4c1-4 3.6-6.1 6.7-6.1s5.7 2.1 6.7 6.1"/>',
+    personDress: '<path d="M12 4.6a3.1 3.1 0 100 6.2 3.1 3.1 0 000-6.2z"/><path d="M7 19.4c.4-3 2.1-4.9 3.6-5.7h2.8c1.5.8 3.2 2.7 3.6 5.7"/><path d="M9.4 19.4h5.2"/>',
+    people: '<circle cx="8.3" cy="8" r="2.6"/><circle cx="16" cy="8" r="2.6"/><path d="M3.6 18.6c.7-3 2.6-4.7 4.7-4.7s3.6 1.4 4.2 3.4"/><path d="M11.5 17.3c.6-2 2.1-3.4 4.2-3.4 2.1 0 4 1.7 4.7 4.7"/>',
+    eye: '<path d="M2.5 12S6.5 6 12 6s9.5 6 9.5 6-4 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/>',
+    chat: '<path d="M4 5.5h16a1 1 0 011 1v9a1 1 0 01-1 1H9l-4 3.6V16.5H4a1 1 0 01-1-1v-9a1 1 0 011-1z"/><path d="M12 13v-.1c0-.8.6-1.1 1.2-1.5.6-.4 1.1-.8 1.1-1.6 0-1-1-1.7-2.1-1.7-.9 0-1.7.4-2 1.1" /><circle cx="12" cy="15.4" r=".1" fill="currentColor" stroke-width="1.6"/>',
+    cheers: '<path d="M6.5 4h5l-1.7 7a1.5 1.5 0 01-1.5 1.2 1.5 1.5 0 01-1.5-1.2L5.1 6" transform="rotate(-18 8 10)"/><path d="M9 12v6.5M6.3 20h5.4" transform="rotate(-18 8 10)"/><path d="M17.5 4h-5l1.7 7a1.5 1.5 0 001.5 1.2 1.5 1.5 0 001.5-1.2l1.7-6" transform="rotate(18 16 10)"/><path d="M15 12v6.5M12.3 20h5.4" transform="rotate(18 16 10)"/>',
+    target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/>',
+    link: '<circle cx="9" cy="12" r="4.3"/><circle cx="15" cy="12" r="4.3"/>',
+    point: '<path d="M12 3.5v12.2"/><path d="M7.2 9.4L12 4.6l4.8 4.8"/><circle cx="12" cy="19" r="2.1"/>',
+    controller: '<rect x="2.8" y="8.5" width="18.4" height="8.4" rx="4.2"/><path d="M6.7 11v3M5.2 12.5h3"/><circle cx="16.2" cy="11.4" r=".9" fill="currentColor"/><circle cx="18.2" cy="13.4" r=".9" fill="currentColor"/>',
+    ban: '<circle cx="12" cy="12" r="8.4"/><path d="M6.4 17.6L17.6 6.4"/>',
+    cup: '<path d="M6.3 3.5h9.4l-.9 12.4a2.6 2.6 0 01-2.6 2.4h-2.4a2.6 2.6 0 01-2.6-2.4l-.9-12.4z"/><path d="M6.7 6.3H3.9a2.6 2.6 0 002.6 2.6"/><path d="M15.3 6.3h2.8a2.6 2.6 0 01-2.6 2.6"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.2h2"/>',
+    laugh: '<circle cx="12" cy="12" r="8.4"/><path d="M8 10.2c.3-.9.9-1.4 1.6-1.4s1.3.5 1.6 1.4" stroke-linecap="round"/><path d="M13.2 10.2c.3-.9.9-1.4 1.6-1.4s1.3.5 1.6 1.4" stroke-linecap="round"/><path d="M7.6 14c.7 2.1 2.4 3.4 4.4 3.4s3.7-1.3 4.4-3.4"/>',
+    gift: '<rect x="3.5" y="9.5" width="17" height="10.5" rx="1.6"/><path d="M3.5 13h17"/><path d="M12 9.5v10.5"/><path d="M8.3 9.5c-1.6 0-2.9-1.2-2.9-2.7 0-1.3 1-2.3 2.2-2.3 1.9 0 3.2 2.3 3.9 5"/><path d="M15.7 9.5c1.6 0 2.9-1.2 2.9-2.7 0-1.3-1-2.3-2.2-2.3-1.9 0-3.2 2.3-3.9 5"/>'
+  };
+  function iconSvg(name, size){
+    size = size || 20;
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ICONS.cup}</svg>`;
+  }
+
+  // text: ホイール上の短い表示名 / note: 結果ポップアップの捕捉文 / locked: 広告未解放かどうか
+  const DEFAULT_ITEMS = [
+    { id:'a1', text:'男', icon:'person', enabled:true, custom:false, locked:false, isNew:false,
+      note:'男性は全員飲む。' },
+    { id:'a2', text:'女', icon:'personDress', enabled:true, custom:false, locked:false, isNew:false,
+      note:'女性は全員飲む。' },
+    { id:'a3', text:'両隣', icon:'people', enabled:true, custom:false, locked:false, isNew:false,
+      note:'回した人の両隣にいる2人が飲む。' },
+    { id:'a4', text:'目が合う', icon:'eye', enabled:true, custom:false, locked:false, isNew:false,
+      note:'引いた人を起点に一周するまで、自分と目が合った人が飲む。' },
+    { id:'a5', text:'質問回答', icon:'chat', enabled:true, custom:false, locked:false, isNew:false,
+      note:'引いた人を起点に一周するまで、自分の質問に答えた人が飲む。' },
+    { id:'a6', text:'乾杯', icon:'cheers', enabled:true, custom:false, locked:false, isNew:false,
+      note:'みんなで乾杯しよう!' },
+    { id:'a7', text:'引いた人', icon:'target', enabled:true, custom:false, locked:false, isNew:false,
+      note:'ルーレットを回した本人が飲む。' },
+    { id:'a8', text:'ペア', icon:'link', enabled:true, custom:false, locked:false, isNew:false,
+      note:'引いた人を起点に一周するまで、ペアを組み、どちらかが当たったら2人とも飲む。' },
+    { id:'a9', text:'指名', icon:'point', enabled:true, custom:false, locked:false, isNew:false,
+      note:'回した人が誰か1人を指名して飲ませる。' },
+    { id:'a10', text:'ゲーム負け', icon:'controller', enabled:true, custom:false, locked:false, isNew:false,
+      note:'その場でゲームをして、負けた人が飲む。' },
+    { id:'a11', text:'禁止事項', icon:'ban', enabled:true, custom:false, locked:false, isNew:false,
+      note:'引いた人を起点に一周するまで、決めた禁止事項を守れなかった人が飲む。' },
+    // 広告解放で追加されるお題(初期状態はlocked:true)
+    { id:'b1', text:'乾杯禁止', icon:'ban', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に一周するまで、乾杯をした人が飲む。' },
+    { id:'b2', text:'名前禁止', icon:'chat', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に一周するまで、誰かの名前を呼んだ人が飲む。' },
+    { id:'b3', text:'スマホ禁止', icon:'phone', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に一周するまで、スマホを触った人が飲む。' },
+    { id:'b4', text:'笑ったら飲む', icon:'laugh', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に一周するまで、笑った人が飲む。' },
+    { id:'b5', text:'敬語禁止', icon:'chat', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に一周するまで、敬語を使った人が飲む。' },
+    { id:'b6', text:'語尾禁止', icon:'chat', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に、次のルーレットで新しいお題が出るまで、決めた語尾を使った人が飲む。' },
+    { id:'b7', text:'質問回答できなかったら飲む', icon:'chat', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に、誰かが次のルーレットを引くまで、質問に答えられなかった人が飲む。' },
+    { id:'b8', text:'指差し禁止', icon:'point', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に一周するまで、人を指差した人が飲む。' },
+    { id:'b9', text:'会話禁止', icon:'chat', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に一周するまで、会話をした人が飲む。' },
+    { id:'b10', text:'下ネタ禁止', icon:'chat', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に一周するまで、下ネタを言った人が飲む。' },
+    { id:'b11', text:'タメ口禁止', icon:'chat', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に一周するまで、タメ口を使った人が飲む。' },
+    { id:'b12', text:'片手禁止', icon:'person', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に一周するまで、片手だけで飲食・操作をした人が飲む。' },
+    { id:'b13', text:'写真禁止', icon:'phone', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に一周するまで、写真や動画を撮った人が飲む。' },
+    { id:'b14', text:'相槌禁止', icon:'chat', enabled:false, custom:false, locked:true, isNew:false,
+      note:'引いた人を起点に一周するまで、相槌(うん、そうだねなど)を打った人が飲む。' },
+  ];
+
+  function loadItems(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    }catch(e){}
+    return JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+  }
+  function saveItems(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }catch(e){} }
+
+  let items = loadItems();
+  let currentRotation = 0;
+  let restAngle = 0;
+  let spinning = false;
+  let adTimer = null;
+
+  const wheelColorsEl = document.getElementById('wheelColors');
+  const wheelLabelsEl = document.getElementById('wheelLabels');
+  const spinBtn = document.getElementById('spinBtn');
+  const resultModal = document.getElementById('resultModal');
+  const resultIconBadge = document.getElementById('resultIconBadge');
+  const resultText = document.getElementById('resultText');
+  const resultDesc = document.getElementById('resultDesc');
+  const closeModalBtn = document.getElementById('closeModal');
+  const settingsBtn = document.getElementById('settingsBtn');
+  const backBtn = document.getElementById('backBtn');
+  const settingsScreen = document.getElementById('settingsScreen');
+  const itemListEl = document.getElementById('itemList');
+  const newItemInput = document.getElementById('newItemInput');
+  const addItemBtn = document.getElementById('addItemBtn');
+
+  const bonusConfirmModal = document.getElementById('bonusConfirmModal');
+  const bonusConfirmIcon = document.getElementById('bonusConfirmIcon');
+  const bonusConfirmText = document.getElementById('bonusConfirmText');
+  const bonusCancelBtn = document.getElementById('bonusCancelBtn');
+  const bonusWatchBtn = document.getElementById('bonusWatchBtn');
+  const adOverlay = document.getElementById('adOverlay');
+  const adCloseBtn = document.getElementById('adCloseBtn');
+  const adProgressFill = document.getElementById('adProgressFill');
+  const revealOverlay = document.getElementById('revealOverlay');
+  const revealContent = document.getElementById('revealContent');
+
+  bonusConfirmIcon.innerHTML = iconSvg('gift', 28);
+
+  function enabledItems(){ return items.filter(i => i.enabled && !i.locked); }
+
+  function getColors(n){
+    const colors = [];
+    for(let i = 0; i < n; i++){
+      const hue = Math.round((360 / n) * i);
+      colors.push(`hsl(${hue}, 82%, 58%)`);
+    }
+    return colors;
+  }
+
+  function renderWheelColors(){
+    const active = enabledItems();
+    const n = active.length;
+    if(n === 0){ wheelColorsEl.style.background = '#2a2154'; return; }
+    const seg = 360 / n;
+    const palette = getColors(n);
+    const stops = active.map((item, i) => {
+      const start = (seg * i).toFixed(3);
+      const end = (seg * (i + 1)).toFixed(3);
+      return `${palette[i]} ${start}deg ${end}deg`;
+    }).join(', ');
+    wheelColorsEl.style.background = `conic-gradient(from 0deg, ${stops})`;
+  }
+
+  function renderLabels(offsetDeg){
+    const active = enabledItems();
+    const n = active.length;
+    wheelLabelsEl.innerHTML = '';
+    if(n === 0) return;
+    const seg = 360 / n;
+    const size = wheelLabelsEl.clientWidth || wheelLabelsEl.offsetWidth || 300;
+    const radius = size / 2;
+    const labelRadius = radius * 0.6;
+    const arcLength = 2 * Math.PI * labelRadius * (seg / 360);
+    let fontSize = 13, iconSize = 20, boxW = Math.max(46, Math.min(80, arcLength * 0.92));
+    if(n > 9){ fontSize = 11; iconSize = 16; }
+    else if(n > 6){ fontSize = 12; iconSize = 18; }
+
+    active.forEach((item, i) => {
+      const baseAngle = seg * i + seg / 2;
+      const angleDeg = baseAngle + offsetDeg;
+      const rad = (angleDeg * Math.PI) / 180;
+      const dx = labelRadius * Math.sin(rad);
+      const dy = -labelRadius * Math.cos(rad);
+
+      const wrap = document.createElement('div');
+      wrap.className = 'seg-label';
+      wrap.style.width = boxW + 'px';
+      wrap.style.transform = `translate(-50%, -50%) translate(${dx}px, ${dy}px)`;
+
+      const iconWrap = document.createElement('div');
+      iconWrap.innerHTML = iconSvg(item.icon, iconSize);
+      iconWrap.style.color = '#fff';
+      wrap.appendChild(iconWrap);
+
+      const txt = document.createElement('div');
+      txt.className = 'seg-text';
+      txt.style.fontSize = fontSize + 'px';
+      txt.textContent = item.text;
+      wrap.appendChild(txt);
+
+      wheelLabelsEl.appendChild(wrap);
+    });
+  }
+
+  function renderWheel(){
+    renderWheelColors();
+    renderLabels(restAngle);
+  }
+
+  function spin(){
+    const active = enabledItems();
+    if(spinning || active.length === 0) return;
+    spinning = true;
+    spinBtn.disabled = true;
+    wheelLabelsEl.classList.add('spinning');
+
+    const n = active.length;
+    const seg = 360 / n;
+    const winnerIndex = Math.floor(Math.random() * n);
+    const targetMidAngle = seg * winnerIndex + seg / 2;
+    const fullSpins = 5 + Math.floor(Math.random() * 3);
+    const finalMod = (360 - targetMidAngle + 360) % 360;
+    const newRotation = currentRotation - (currentRotation % 360) + fullSpins * 360 + finalMod;
+
+    currentRotation = newRotation;
+    wheelColorsEl.style.transform = `rotate(${currentRotation}deg)`;
+
+    setTimeout(() => {
+      spinning = false;
+      spinBtn.disabled = false;
+      restAngle = ((currentRotation % 360) + 360) % 360;
+      renderLabels(restAngle);
+      wheelLabelsEl.classList.remove('spinning');
+      showResult(active[winnerIndex]);
+    }, 3950);
+  }
+
+  function showResult(item){
+    resultIconBadge.innerHTML = iconSvg(item.icon, 28);
+    resultText.textContent = item.text;
+    if(item.note){
+      resultDesc.textContent = item.note;
+      resultDesc.classList.remove('hidden');
+      resultText.classList.remove('no-desc');
+    }else{
+      resultDesc.classList.add('hidden');
+      resultText.classList.add('no-desc');
+    }
+    resultModal.classList.remove('hidden');
+  }
+
+  // ---------- 設定画面 ----------
+
+  // 結果ポップアップと完全に同じコンポーネント・同じitem.noteを使って説明を表示する
+  function openDescriptionPopup(item){
+    resultIconBadge.innerHTML = iconSvg(item.icon, 28);
+    resultText.textContent = item.text;
+    const noteText = item.note || 'このお題に説明はありません。';
+    resultDesc.textContent = noteText;
+    resultDesc.classList.remove('hidden');
+    resultText.classList.remove('no-desc');
+    resultModal.classList.remove('hidden');
+  }
+
+  function toggleItem(item, desiredState){
+    const willBeEnabledCount = items.filter(i => (i.id === item.id ? desiredState : i.enabled) && !i.locked).length;
+    if(!desiredState && willBeEnabledCount < 2){
+      showToast('お題は最低2個以上ONにしてください');
+      return false;
+    }
+    item.enabled = desiredState;
+    saveItems();
+    renderSettings();
+    renderWheel();
+    return true;
+  }
+
+  function buildItemRow(item){
+    const row = document.createElement('div');
+    row.className = 'item-row';
+
+    const iconEl = document.createElement('span');
+    iconEl.className = 'item-icon';
+    iconEl.innerHTML = iconSvg(item.icon, 20);
+
+    // お題名部分:タップすると説明ポップアップを表示する(ON/OFFには影響しない)
+    const label = document.createElement('span');
+    label.className = 'label' + (item.enabled ? '' : ' off');
+    const labelText = document.createElement('span');
+    labelText.textContent = item.text;
+    label.appendChild(labelText);
+    if(item.isNew){
+      const badge = document.createElement('span');
+      badge.className = 'new-badge';
+      badge.textContent = 'NEW';
+      label.appendChild(badge);
+    }
+    const chevron = document.createElement('span');
+    chevron.className = 'chevron';
+    chevron.textContent = '›';
+    label.appendChild(chevron);
+    label.addEventListener('click', () => openDescriptionPopup(item));
+
+    // ON/OFFスイッチ部分:タップするとON/OFFが切り替わる(説明表示には影響しない)
+    const switchLabel = document.createElement('label');
+    switchLabel.className = 'switch';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = item.enabled;
+    input.addEventListener('change', () => {
+      const applied = toggleItem(item, input.checked);
+      if(!applied){ input.checked = item.enabled; }
+    });
+    const slider = document.createElement('span');
+    slider.className = 'slider';
+    switchLabel.appendChild(input);
+    switchLabel.appendChild(slider);
+
+    row.appendChild(iconEl);
+    row.appendChild(label);
+    row.appendChild(switchLabel);
+
+    if(item.custom){
+      const del = document.createElement('button');
+      del.className = 'del-btn';
+      del.textContent = '✕';
+      del.addEventListener('click', () => {
+        if(enabledItems().length <= 2 && item.enabled){
+          showToast('お題は最低2個以上必要です');
+          return;
+        }
+        items = items.filter(i => i.id !== item.id);
+        saveItems();
+        renderSettings();
+        renderWheel();
+      });
+      row.appendChild(del);
+    }
+
+    return row;
+  }
+
+  function renderSettings(){
+    itemListEl.innerHTML = '';
+
+    const baseTitle = document.createElement('div');
+    baseTitle.className = 'section-title';
+    baseTitle.textContent = '基本のお題';
+    itemListEl.appendChild(baseTitle);
+
+    items.filter(i => !i.custom && !i.locked && i.id.startsWith('a')).forEach(item => {
+      itemListEl.appendChild(buildItemRow(item));
+    });
+
+    const customItems = items.filter(i => i.custom);
+    if(customItems.length){
+      const customTitle = document.createElement('div');
+      customTitle.className = 'section-title';
+      customTitle.textContent = '自分で追加したお題';
+      itemListEl.appendChild(customTitle);
+      customItems.forEach(item => itemListEl.appendChild(buildItemRow(item)));
+    }
+
+    const bonusTitle = document.createElement('div');
+    bonusTitle.className = 'section-title';
+    bonusTitle.textContent = '追加のお題';
+    itemListEl.appendChild(bonusTitle);
+
+    const unlockedBonus = items.filter(i => i.id.startsWith('b') && !i.locked);
+    unlockedBonus.forEach(item => itemListEl.appendChild(buildItemRow(item)));
+
+    const lockedBonus = items.filter(i => i.id.startsWith('b') && i.locked);
+    if(lockedBonus.length){
+      const n = Math.min(3, lockedBonus.length);
+      const cta = document.createElement('div');
+      cta.className = 'bonus-cta';
+      cta.innerHTML = `
+        <div class="bonus-gift">${iconSvg('gift', 22)}</div>
+        <h4>もっとお題を増やして飲み会を盛り上げよう!</h4>
+        <p>広告を見ると追加のお題を${n}個GET!</p>
+        <button id="bonusCtaBtn">▶ 広告を見て${n}個GET</button>
+      `;
+      itemListEl.appendChild(cta);
+      document.getElementById('bonusCtaBtn').addEventListener('click', openBonusConfirm);
+    } else if(unlockedBonus.length){
+      const done = document.createElement('div');
+      done.className = 'bonus-all-done';
+      done.textContent = '追加のお題はすべて解放済みです!';
+      itemListEl.appendChild(done);
+    }
+  }
+
+  function addCustomItem(){
+    const text = newItemInput.value.trim();
+    if(!text) return;
+    items.push({ id:'c'+Date.now(), text, icon:'cup', enabled:true, custom:true, locked:false, isNew:false, note:null });
+    newItemInput.value = '';
+    saveItems();
+    renderSettings();
+    renderWheel();
+  }
+
+  // ---------- 広告視聴 → お題解放フロー ----------
+  function openBonusConfirm(){
+    const lockedBonus = items.filter(i => i.id.startsWith('b') && i.locked);
+    if(lockedBonus.length === 0) return;
+    const n = Math.min(3, lockedBonus.length);
+    bonusConfirmText.textContent = `広告を最後まで見ると、新しいお題を${n}個GETできます。`;
+    bonusConfirmModal.classList.remove('hidden');
+  }
+
+  bonusCancelBtn.addEventListener('click', () => bonusConfirmModal.classList.add('hidden'));
+
+  bonusWatchBtn.addEventListener('click', () => {
+    bonusConfirmModal.classList.add('hidden');
+    startRewardedAd(grantBonusItems);
+  });
+
+  // 報酬型広告の入口。アプリではAdMob、ブラウザではダミー広告。
+  // 視聴完了(報酬イベント)のときだけ onReward() が呼ばれる。途中で閉じたら呼ばれない。
+  let rewardedBusy = false;
+  function startRewardedAd(onReward){
+    if(rewardedBusy) return;
+    if(!(window.AdService && window.AdService.isNative)){ startFakeAd(onReward); return; }
+    rewardedBusy = true;
+    window.AdService.showRewarded().then(function(rewarded){
+      rewardedBusy = false;
+      if(rewarded){ onReward(); }
+      else { showToast('広告を最後まで見るとお題がもらえます'); }
+    }).catch(function(){
+      rewardedBusy = false;
+      showToast('広告を読み込めませんでした。時間をおいてもう一度どうぞ');
+    });
+  }
+
+  // 報酬型広告のダミー実装(ブラウザ確認用)。視聴完了時のみ onReward() を呼ぶ(途中で閉じた場合は呼ばない)。
+  // 本番では AdMob Rewarded Ad の報酬イベント内で onReward() を呼ぶ形に差し替える。
+  function startFakeAd(onReward){
+    adOverlay.classList.remove('hidden');
+    adProgressFill.style.transition = 'none';
+    adProgressFill.style.width = '0%';
+    // 次のフレームでアニメーション開始
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        adProgressFill.style.transition = 'width 2.6s linear';
+        adProgressFill.style.width = '100%';
+      });
+    });
+
+    let cancelled = false;
+    const onClose = () => {
+      cancelled = true;
+      clearTimeout(adTimer);
+      adOverlay.classList.add('hidden');
+      adCloseBtn.removeEventListener('click', onClose);
+    };
+    adCloseBtn.addEventListener('click', onClose);
+
+    adTimer = setTimeout(() => {
+      if(cancelled) return;
+      adCloseBtn.removeEventListener('click', onClose);
+      adOverlay.classList.add('hidden');
+      onReward();
+    }, 2750);
+  }
+
+  function grantBonusItems(){
+    const lockedBonus = items.filter(i => i.id.startsWith('b') && i.locked);
+    const n = Math.min(3, lockedBonus.length);
+    const granted = lockedBonus.slice(0, n);
+    granted.forEach(item => {
+      item.locked = false;
+      item.enabled = true;
+      item.isNew = true;
+    });
+    saveItems();
+    renderWheel();
+    showRevealSequence(granted);
+  }
+
+  function showRevealSequence(granted){
+    revealOverlay.classList.remove('hidden');
+    revealContent.innerHTML = `
+      <div class="reveal-gift">${iconSvg('gift', 38)}</div>
+      <div class="reveal-get">GET!</div>
+    `;
+    setTimeout(() => {
+      const cardsHtml = granted.map((item, i) => `
+        <div class="reveal-card" style="animation-delay:${i * 0.15}s">
+          <span class="new-tag">NEW</span>
+          <div class="item-icon">${iconSvg(item.icon, 22)}</div>
+          <div class="card-label">${item.text}</div>
+        </div>
+      `).join('');
+      revealContent.innerHTML = `
+        <div class="reveal-cards">${cardsHtml}</div>
+        <div class="reveal-summary">🎉 追加のお題を${granted.length}個GET!</div>
+        <button class="primary-btn" id="revealCloseBtn">設定に戻る</button>
+      `;
+      document.getElementById('revealCloseBtn').addEventListener('click', () => {
+        revealOverlay.classList.add('hidden');
+        renderSettings();
+      });
+    }, 900);
+  }
+
+  spinBtn.addEventListener('click', spin);
+  closeModalBtn.addEventListener('click', () => resultModal.classList.add('hidden'));
+  settingsBtn.addEventListener('click', () => { renderSettings(); settingsScreen.classList.remove('hidden'); });
+  backBtn.addEventListener('click', () => {
+    let changed = false;
+    items.forEach(i => { if(i.isNew){ i.isNew = false; changed = true; } });
+    if(changed) saveItems();
+    settingsScreen.classList.add('hidden');
+  });
+  addItemBtn.addEventListener('click', addCustomItem);
+  newItemInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') addCustomItem(); });
+  window.addEventListener('resize', () => renderLabels(restAngle));
+
+  renderWheel();
+
+  /* =====================================================================
+     会話モード
+     ===================================================================== */
+  const TALK_STORAGE_KEY = 'nomikai_talk_items_v1';
+
+  const TALK_CATEGORIES = [
+    '雑談・盛り上がり系',
+    '恋愛系',
+    '価値観系',
+    '深掘り系',
+    'もしも系',
+    '大喜利・面白系'
+  ];
+
+  // データ構造: id / text / category / isInitial / isUnlocked / isEnabled / isUserCreated / isNew
+  function tq(id, text, category, isInitial){
+    return { id, text, category, isInitial, isUnlocked: isInitial, isEnabled: isInitial, isUserCreated:false, isNew:false };
+  }
+
+  const TALK_DEFAULT_ITEMS = [
+    // ---- 初期お題(10個) ----
+    tq('t1',  '最近ハマっていることは?', TALK_CATEGORIES[0], true),
+    tq('t2',  '今までで一番笑った出来事は?', TALK_CATEGORIES[0], true),
+    tq('t3',  '好きな人ができたら、自分から告白する?されたい?', TALK_CATEGORIES[1], true),
+    tq('t4',  '理想のデートをするとしたら、どんなデートがしたい?', TALK_CATEGORIES[1], true),
+    tq('t5',  'お金を使うなら「物・経験・貯金」どれに使いたい?', TALK_CATEGORIES[2], true),
+    tq('t6',  '人生で一番大切にしたいものは?', TALK_CATEGORIES[2], true),
+    tq('t7',  '自分の人生を映画にするなら、どんなタイトルにする?', TALK_CATEGORIES[3], true),
+    tq('t8',  'もし明日から1年間、好きな場所で暮らせるならどこに住む?', TALK_CATEGORIES[4], true),
+    tq('t9',  'もし100万円を今日中に使い切らないといけなかったら、何に使う?', TALK_CATEGORIES[4], true),
+    tq('t10', 'このメンバーで会社を作るなら、自分は何担当になりそう?', TALK_CATEGORIES[5], true),
+
+    // ---- 追加のお題(広告解放) ----
+    tq('t11', '最近、一番テンションが上がったことは?', TALK_CATEGORIES[0], false),
+    tq('t12', '休みの日は「家でゆっくり」と「外に出る」、どっち派?', TALK_CATEGORIES[0], false),
+    tq('t13', '最近買って「これは買ってよかった!」と思ったものは?', TALK_CATEGORIES[0], false),
+    tq('t14', '今まで食べた中で、一番おいしかったものは?', TALK_CATEGORIES[0], false),
+    tq('t15', '子どもの頃、どんなことにハマってた?', TALK_CATEGORIES[0], false),
+    tq('t16', '今、一番行ってみたい場所は?', TALK_CATEGORIES[0], false),
+    tq('t17', '今までで一番印象に残っているデートは?', TALK_CATEGORIES[1], false),
+    tq('t18', '付き合うなら「顔・性格・趣味」どれを一番重視する?', TALK_CATEGORIES[1], false),
+    tq('t19', '恋人とは毎日連絡を取りたい?', TALK_CATEGORIES[1], false),
+    tq('t20', '恋人にするなら「一緒にいて楽しい人」と「安心できる人」、どっち?', TALK_CATEGORIES[1], false),
+    tq('t21', '恋人からもらって嬉しいプレゼントは?', TALK_CATEGORIES[1], false),
+    tq('t22', '好きな人にされると嬉しいことは?', TALK_CATEGORIES[1], false),
+    tq('t23', '恋人と一緒にやってみたいことは?', TALK_CATEGORIES[1], false),
+    tq('t24', '恋愛で「これは大事だな」と思うことは?', TALK_CATEGORIES[1], false),
+    tq('t25', '友達から言われたら嬉しい褒め言葉は?', TALK_CATEGORIES[2], false),
+    tq('t26', '「これは人によって結構違うな」と思う価値観は?', TALK_CATEGORIES[2], false),
+    tq('t27', '仕事や学校を選ぶとき、一番重視したいことは?', TALK_CATEGORIES[2], false),
+    tq('t28', '「これだけは絶対に譲れない」ということはある?', TALK_CATEGORIES[2], false),
+    tq('t29', '「これがあると人生楽しい」と思うものは?', TALK_CATEGORIES[2], false),
+    tq('t30', '今の自分と10年前の自分が話せるなら、何を伝える?', TALK_CATEGORIES[3], false),
+    tq('t31', '自分の人生で一番成長したと思うことは?', TALK_CATEGORIES[3], false),
+    tq('t32', '周りからどんな人だと思われている?', TALK_CATEGORIES[3], false),
+    tq('t33', '今までの人生で、一番恥ずかしかった出来事は?', TALK_CATEGORIES[3], false),
+    tq('t34', '自分の性格で「ここは直したい」と思うところは?', TALK_CATEGORIES[3], false),
+    tq('t35', 'もし好きな国に1年間住めるなら、どこに行く?', TALK_CATEGORIES[4], false),
+    tq('t36', 'もしこのメンバーで無人島に行くなら、誰が一番頼りになりそう?', TALK_CATEGORIES[4], false),
+    tq('t37', 'もし一生ひとつの食べ物しか食べられないなら、何を選ぶ?', TALK_CATEGORIES[4], false),
+    tq('t38', 'もしこのメンバーの誰かと1日だけ入れ替われるなら、誰になりたい?', TALK_CATEGORIES[4], false),
+    tq('t39', 'もし大金持ちになったら、最初に何をする?', TALK_CATEGORIES[4], false),
+    tq('t40', 'もし過去か未来に1回だけ行けるなら、どっちに行く?', TALK_CATEGORIES[4], false),
+    tq('t41', '自分だけが知っている「実は○○」ってことある?', TALK_CATEGORIES[5], false),
+    tq('t42', 'このメンバーで一番「変なこだわり」がありそうなのは誰?', TALK_CATEGORIES[5], false),
+    tq('t43', '自分が芸能人だったら、どんなキャラで売り出す?', TALK_CATEGORIES[5], false),
+    tq('t44', '自分を動物に例えるなら何?', TALK_CATEGORIES[5], false),
+    tq('t45', 'このメンバーで一番モテそうなのは誰?', TALK_CATEGORIES[5], false),
+    tq('t46', '自分の性格を一言で表すなら?', TALK_CATEGORIES[5], false),
+  ];
+
+  function loadTalkItems(){
+    try{
+      const raw = localStorage.getItem(TALK_STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    }catch(e){}
+    return JSON.parse(JSON.stringify(TALK_DEFAULT_ITEMS));
+  }
+  function saveTalkItems(){ try{ localStorage.setItem(TALK_STORAGE_KEY, JSON.stringify(talkItems)); }catch(e){} }
+
+  let talkItems = loadTalkItems();
+  let talkDrawPool = [];      // シャッフル済みの未出題プール
+  let talkLastId = null;      // 直前に出したお題(連続防止)
+  let talkAnimating = false;  // 連打・二重タップ防止
+  let talkFilter = 'ALL';     // お題一覧の絞り込み(表示のみ。出題確率には影響しない)
+
+  const homeScreen = document.getElementById('homeScreen');
+  const talkScreen = document.getElementById('talkScreen');
+  const talkSettingsScreen = document.getElementById('talkSettingsScreen');
+  const talkDeck = document.getElementById('talkDeck');
+  const talkFaceCard = document.getElementById('talkFaceCard');
+  const talkQuestionEl = document.getElementById('talkQuestion');
+  const talkNextBtn = document.getElementById('talkNextBtn');
+  const talkHint = document.getElementById('talkHint');
+  const talkSubText = document.getElementById('talkSubText');
+  const talkItemListEl = document.getElementById('talkItemList');
+  const talkFilterBar = document.getElementById('talkFilterBar');
+  const talkNewText = document.getElementById('talkNewText');
+  const talkNewCategory = document.getElementById('talkNewCategory');
+  const talkAddBtn = document.getElementById('talkAddBtn');
+  const talkDetailModal = document.getElementById('talkDetailModal');
+  const talkDetailCat = document.getElementById('talkDetailCat');
+  const talkDetailText = document.getElementById('talkDetailText');
+  const talkBonusConfirm = document.getElementById('talkBonusConfirm');
+  const talkBonusConfirmText = document.getElementById('talkBonusConfirmText');
+  const talkReveal = document.getElementById('talkReveal');
+  const talkRevealInner = document.getElementById('talkRevealInner');
+
+  // カテゴリ選択肢を生成
+  TALK_CATEGORIES.forEach(cat => {
+    const opt = document.createElement('option');
+    opt.value = cat; opt.textContent = cat;
+    talkNewCategory.appendChild(opt);
+  });
+
+  function talkActiveItems(){
+    return talkItems.filter(i => i.isUnlocked && i.isEnabled);
+  }
+  function talkLockedItems(){
+    return talkItems.filter(i => !i.isUnlocked);
+  }
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // 一通り引き終わるまで同じお題を再抽選しない。引き終わったら再シャッフル。
+  function drawTalkItem(){
+    const active = talkActiveItems();
+    if(active.length === 0) return null;
+    const activeIds = new Set(active.map(i => i.id));
+    talkDrawPool = talkDrawPool.filter(id => activeIds.has(id));
+
+    if(talkDrawPool.length === 0){
+      let pool = shuffle(active.map(i => i.id));
+      // 直前と同じお題が先頭に来ないよう調整(お題が2個以上ある場合)
+      if(pool.length > 1 && pool[0] === talkLastId){
+        pool.push(pool.shift());
+      }
+      talkDrawPool = pool;
+    }
+    const id = talkDrawPool.shift();
+    talkLastId = id;
+    return talkItems.find(i => i.id === id) || null;
+  }
+
+  function showTalkDeck(){
+    talkFaceCard.classList.add('hidden');
+    talkNextBtn.classList.add('hidden');
+    talkDeck.classList.remove('hidden');
+    talkDeck.querySelectorAll('.t-back-card').forEach(c => {
+      c.classList.remove('dealing-left', 'dealing-right', 'fading');
+      c.style.opacity = '';
+    });
+    talkSubText.textContent = '好きな方のカードをタップして引いてみよう';
+    talkHint.textContent = 'カードは左右どちらを選んでもOK';
+  }
+
+  function renderTalkStage(){
+    const active = talkActiveItems();
+    if(active.length === 0){
+      talkDeck.classList.add('hidden');
+      talkFaceCard.classList.remove('hidden');
+      talkQuestionEl.textContent = '出題できるお題がありません。設定画面からお題をONにするか、新しく追加してください。';
+      talkQuestionEl.style.fontSize = '15px';
+      talkNextBtn.classList.add('hidden');
+      talkHint.textContent = '右上の⚙️から設定できます';
+      return;
+    }
+    talkQuestionEl.style.fontSize = '';
+    showTalkDeck();
+  }
+
+  function dealCard(side){
+    if(talkAnimating) return;
+    const item = drawTalkItem();
+    if(!item){ renderTalkStage(); return; }
+    talkAnimating = true;
+
+    const cards = talkDeck.querySelectorAll('.t-back-card');
+    cards.forEach(c => {
+      if(c.dataset.side === side){
+        c.classList.add(side === 'left' ? 'dealing-left' : 'dealing-right');
+      }else{
+        c.classList.add('fading');
+      }
+    });
+
+    setTimeout(() => {
+      talkDeck.classList.add('hidden');
+      // カテゴリーはデータとして保持するが、この画面には表示しない
+      talkQuestionEl.textContent = item.text;
+      talkFaceCard.classList.remove('hidden');
+      // アニメーションを毎回再生させるため一度リセット
+      talkFaceCard.style.animation = 'none';
+      void talkFaceCard.offsetWidth;
+      talkFaceCard.style.animation = '';
+      talkNextBtn.classList.remove('hidden');
+      talkSubText.textContent = 'みんなで話してみよう';
+      talkHint.textContent = `残り ${talkDrawPool.length} 問(一巡したらシャッフルされます)`;
+      talkAnimating = false;
+    }, 480);
+  }
+
+  talkDeck.querySelectorAll('.t-back-card').forEach(card => {
+    card.addEventListener('click', () => dealCard(card.dataset.side));
+  });
+
+  talkNextBtn.addEventListener('click', () => {
+    if(talkAnimating) return;
+    talkNextBtn.disabled = true;
+    showTalkDeck();
+    setTimeout(() => { talkNextBtn.disabled = false; }, 250);
+  });
+
+  // ---------- 会話モード:設定画面 ----------
+  function openTalkDetail(item){
+    talkDetailCat.textContent = item.category;
+    talkDetailText.textContent = item.text;
+    talkDetailModal.classList.remove('hidden');
+  }
+
+  function buildTalkRow(item){
+    const row = document.createElement('div');
+    row.className = 't-item-row';
+
+    const label = document.createElement('span');
+    label.className = 't-label' + (item.isEnabled ? '' : ' off');
+    const labelText = document.createElement('span');
+    labelText.textContent = item.text;
+    labelText.style.overflow = 'hidden';
+    labelText.style.textOverflow = 'ellipsis';
+    label.appendChild(labelText);
+    if(item.isNew){
+      const badge = document.createElement('span');
+      badge.className = 't-new-badge';
+      badge.textContent = 'NEW';
+      label.appendChild(badge);
+    }
+    const chev = document.createElement('span');
+    chev.className = 'chevron';
+    chev.textContent = '›';
+    label.appendChild(chev);
+    label.addEventListener('click', () => openTalkDetail(item));
+
+    const sw = document.createElement('label');
+    sw.className = 't-switch';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = item.isEnabled;
+    input.addEventListener('change', () => {
+      item.isEnabled = input.checked;
+      saveTalkItems();
+      talkDrawPool = [];
+      renderTalkSettings();
+      renderTalkStage();
+    });
+    const slider = document.createElement('span');
+    slider.className = 't-slider';
+    sw.appendChild(input);
+    sw.appendChild(slider);
+
+    row.appendChild(label);
+    row.appendChild(sw);
+
+    if(item.isUserCreated){
+      const del = document.createElement('button');
+      del.className = 't-del-btn';
+      del.textContent = '✕';
+      del.addEventListener('click', () => {
+        talkItems = talkItems.filter(i => i.id !== item.id);
+        saveTalkItems();
+        talkDrawPool = [];
+        renderTalkSettings();
+        renderTalkStage();
+      });
+      row.appendChild(del);
+    }
+    return row;
+  }
+
+  function renderTalkFilterBar(){
+    talkFilterBar.innerHTML = '';
+    const chips = [{ key:'ALL', label:'すべて' }].concat(
+      TALK_CATEGORIES.map(c => ({ key:c, label:c }))
+    );
+    chips.forEach(c => {
+      const chip = document.createElement('button');
+      chip.className = 't-chip' + (talkFilter === c.key ? ' active' : '');
+      chip.textContent = c.label;
+      chip.addEventListener('click', () => {
+        talkFilter = c.key;
+        renderTalkSettings();
+      });
+      talkFilterBar.appendChild(chip);
+    });
+  }
+
+  // 一覧表示用の絞り込み。出題ロジック(drawTalkItem)には一切影響しない。
+  function applyTalkFilter(list){
+    if(talkFilter === 'ALL') return list;
+    return list.filter(i => i.category === talkFilter);
+  }
+
+  function renderTalkSettings(){
+    renderTalkFilterBar();
+    talkItemListEl.innerHTML = '';
+
+    const addSection = (title, list) => {
+      if(!list.length) return;
+      const t = document.createElement('div');
+      t.className = 't-section-title';
+      t.textContent = title;
+      talkItemListEl.appendChild(t);
+      list.forEach(i => talkItemListEl.appendChild(buildTalkRow(i)));
+    };
+
+    const initial = applyTalkFilter(talkItems.filter(i => i.isInitial));
+    const userCreated = applyTalkFilter(talkItems.filter(i => i.isUserCreated));
+    const unlockedBonus = applyTalkFilter(talkItems.filter(i => !i.isInitial && !i.isUserCreated && i.isUnlocked));
+
+    addSection('基本のお題', initial);
+    addSection('自分で追加したお題', userCreated);
+
+    const locked = talkLockedItems();
+
+    if(unlockedBonus.length){
+      const t = document.createElement('div');
+      t.className = 't-section-title';
+      t.textContent = '追加のお題';
+      talkItemListEl.appendChild(t);
+      unlockedBonus.forEach(i => talkItemListEl.appendChild(buildTalkRow(i)));
+    }
+
+    // 絞り込み結果が0件のとき
+    if(!initial.length && !userCreated.length && !unlockedBonus.length){
+      const empty = document.createElement('div');
+      empty.className = 't-filter-empty';
+      empty.textContent = 'このカテゴリーに解放済みのお題はありません。';
+      talkItemListEl.appendChild(empty);
+    }
+
+    if(locked.length){
+      const n = Math.min(3, locked.length);
+      const cta = document.createElement('div');
+      cta.className = 't-bonus-cta';
+      cta.innerHTML = `
+        <div style="font-size:26px;margin-bottom:4px;">🎁</div>
+        <h4>もっとお題を増やして会話を広げよう</h4>
+        <p>広告を見ると追加のお題を${n}個GET!(残り${locked.length}個)</p>
+        <button id="talkBonusCtaBtn">▶ 広告を見て${n}個GET</button>
+      `;
+      talkItemListEl.appendChild(cta);
+      document.getElementById('talkBonusCtaBtn').addEventListener('click', openTalkBonusConfirm);
+    }else{
+      const done = document.createElement('div');
+      done.className = 't-all-done';
+      done.textContent = '追加のお題はすべて解放済みです!';
+      talkItemListEl.appendChild(done);
+    }
+  }
+
+  talkAddBtn.addEventListener('click', () => {
+    const text = talkNewText.value.trim();
+    if(!text) return;
+    talkItems.push({
+      id: 'tu' + Date.now(),
+      text,
+      category: talkNewCategory.value,
+      isInitial: false,
+      isUnlocked: true,
+      isEnabled: true,
+      isUserCreated: true,
+      isNew: false
+    });
+    talkNewText.value = '';
+    saveTalkItems();
+    talkDrawPool = [];
+    renderTalkSettings();
+    renderTalkStage();
+  });
+
+  // ---------- 会話モード:広告解放 ----------
+  function openTalkBonusConfirm(){
+    const locked = talkLockedItems();
+    if(locked.length === 0) return;
+    const n = Math.min(3, locked.length);
+    talkBonusConfirmText.textContent = `広告を最後まで見ると、新しいお題を${n}個GETできます。`;
+    talkBonusConfirm.classList.remove('hidden');
+  }
+
+  document.getElementById('talkBonusCancel').addEventListener('click', () => talkBonusConfirm.classList.add('hidden'));
+  document.getElementById('talkBonusWatch').addEventListener('click', () => {
+    talkBonusConfirm.classList.add('hidden');
+    startRewardedAd(grantTalkBonus);
+  });
+
+  function grantTalkBonus(){
+    const locked = talkLockedItems();
+    const n = Math.min(3, locked.length);
+    const granted = locked.slice(0, n);
+    granted.forEach(i => { i.isUnlocked = true; i.isEnabled = true; i.isNew = true; });
+    saveTalkItems();
+    talkDrawPool = [];
+    showTalkReveal(granted);
+  }
+
+  function showTalkReveal(granted){
+    talkReveal.classList.remove('hidden');
+    talkRevealInner.innerHTML = `
+      <div class="t-reveal-gift">${iconSvg('gift', 36)}</div>
+      <div class="t-reveal-get">GET!</div>
+    `;
+    setTimeout(() => {
+      const cards = granted.map((i, idx) => `
+        <div class="t-reveal-card" style="animation-delay:${idx * 0.15}s">
+          <span class="rc-cat">${i.category}</span>
+          <span class="rc-text">${i.text}</span>
+        </div>
+      `).join('');
+      talkRevealInner.innerHTML = `
+        <div class="t-reveal-cards">${cards}</div>
+        <div class="t-reveal-summary">🎉 追加のお題を${granted.length}個GET!</div>
+        <button class="t-modal-btn" id="talkRevealClose">設定に戻る</button>
+      `;
+      document.getElementById('talkRevealClose').addEventListener('click', () => {
+        talkReveal.classList.add('hidden');
+        renderTalkSettings();
+        renderTalkStage();
+      });
+    }, 900);
+  }
+
+  document.getElementById('talkDetailClose').addEventListener('click', () => talkDetailModal.classList.add('hidden'));
+
+  // ---------- モード遷移 ----------
+  function goHome(){
+    settingsScreen.classList.add('hidden');
+    talkSettingsScreen.classList.add('hidden');
+    talkScreen.classList.add('hidden');
+    resultModal.classList.add('hidden');
+    homeScreen.classList.remove('hidden');
+    if(window.AdService) window.AdService.hideBanner();
+  }
+
+  document.getElementById('selectPartyMode').addEventListener('click', () => {
+    homeScreen.classList.add('hidden');
+    talkScreen.classList.add('hidden');
+    if(window.AdService) window.AdService.showBanner();
+  });
+
+  document.getElementById('selectTalkMode').addEventListener('click', () => {
+    homeScreen.classList.add('hidden');
+    talkScreen.classList.remove('hidden');
+    talkDrawPool = [];
+    renderTalkStage();
+    if(window.AdService) window.AdService.showBanner();
+  });
+
+  document.getElementById('partyHomeBtn').addEventListener('click', goHome);
+  document.getElementById('talkHomeBtn').addEventListener('click', goHome);
+
+  document.getElementById('talkSettingsBtn').addEventListener('click', () => {
+    renderTalkSettings();
+    talkSettingsScreen.classList.remove('hidden');
+  });
+  document.getElementById('talkSettingsBackBtn').addEventListener('click', () => {
+    let changed = false;
+    talkItems.forEach(i => { if(i.isNew){ i.isNew = false; changed = true; } });
+    if(changed) saveTalkItems();
+    talkSettingsScreen.classList.add('hidden');
+    renderTalkStage();
+  });
+
+  renderTalkStage();
+
+  // アプリでは本物のバナーが枠の位置に重なって出るので、仮の表示文字を消す
+  if(window.AdService && window.AdService.isNative){
+    document.querySelectorAll('.ad-banner .ad-badge, .ad-banner .ad-text, .t-ad-banner .ad-badge, .t-ad-banner .ad-text')
+      .forEach(function(el){ el.style.display = 'none'; });
+    document.querySelectorAll('.ad-banner, .t-ad-banner').forEach(function(el){ el.style.border = 'none'; el.style.background = 'transparent'; });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+# Codemagic ビルド設定。<...> の部分は自分の値に置き換える。
+# 使い方は README.md を参照。
+
+workflows:
+
+  # ---------- iOS: TestFlight / App Store 用 ----------
+  # Apple Developer Program に登録して、Codemagic に App Store Connect の API キーを登録してから使える。
+  ios-release:
+    name: iOS リリース
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    integrations:
+      app_store_connect: <Codemagicに登録したApp Store Connect連携の名前>
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.ybucks.nomikai
+      vars:
+        BUNDLE_ID: com.ybucks.nomikai
+        # AdMobのアプリID(広告ユニットIDではない。~ が付く方)。最初はGoogleのテスト用ID。
+        ADMOB_IOS_APP_ID: ca-app-pub-3940256099942544~1458002511
+        APP_STORE_APPLE_ID: <App Store Connectに作ったアプリのApple ID(数字)>
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: 依存パッケージを入れる
+        script: npm install
+      - name: iOSプロジェクトを作る(無ければ)
+        script: |
+          if [ ! -d ios ]; then npx cap add ios; fi
+      - name: アイコン・スプラッシュを反映
+        script: npx --yes @capacitor/assets generate --iconBackgroundColor '#211f2e' --splashBackgroundColor '#211f2e' --ios
+      - name: AdMob用のInfo.plist設定
+        script: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Delete :GADApplicationIdentifier" $PLIST 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string $ADMOB_IOS_APP_ID" $PLIST
+          /usr/libexec/PlistBuddy -c "Delete :NSUserTrackingUsageDescription" $PLIST 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSUserTrackingUsageDescription string 広告をお客様に合ったものにするために使用します。許可しなくてもアプリはご利用いただけます。" $PLIST
+          /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" $PLIST 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $PLIST
+          # 縦画面のみ(iPhone)
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" $PLIST 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" $PLIST
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" $PLIST
+      - name: Webの中身をiOSに反映
+        script: npx cap sync ios
+      - name: 署名設定を適用
+        script: xcode-project use-profiles
+      - name: ビルド番号を更新
+        script: |
+          LATEST=$(app-store-connect get-latest-app-store-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          NEXT=$((LATEST + 1))
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $NEXT;/g" ios/App/App.xcodeproj/project.pbxproj
+      - name: IPAをビルド
+        script: |
+          xcode-project build-ipa \
+            --workspace "ios/App/App.xcworkspace" \
+            --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  # ---------- Android: テスト用APK(署名・登録不要) ----------
+  # Google Play の登録前でも、Androidスマホに入れて動作確認できる。
+  android-debug:
+    name: Android テスト用APK
+    instance_type: linux_x2
+    max_build_duration: 30
+    environment:
+      vars:
+        ADMOB_ANDROID_APP_ID: ca-app-pub-3940256099942544~3347511713
+      node: 22
+      java: 21
+    scripts:
+      - name: 依存パッケージを入れる
+        script: npm install
+      - name: Androidプロジェクトを作る(無ければ)
+        script: |
+          if [ ! -d android ]; then npx cap add android; fi
+      - name: アイコンを反映
+        script: npx --yes @capacitor/assets generate --iconBackgroundColor '#211f2e' --splashBackgroundColor '#211f2e' --android
+      - name: AdMob用のAndroidManifest設定
+        script: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          if ! grep -q "com.google.android.gms.ads.APPLICATION_ID" $MANIFEST; then
+            sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_ANDROID_APP_ID\"/>\n    </application>#" $MANIFEST
+          fi
+      - name: Webの中身をAndroidに反映
+        script: npx cap sync android
+      - name: デバッグAPKをビルド
+        script: |
+          cd android
+          ./gradlew assembleDebug
+    artifacts:
+      - android/app/build/outputs/apk/debug/*.apk

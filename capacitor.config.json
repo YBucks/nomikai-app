@@ -1,0 +1,12 @@
+{
+  "appId": "com.ybucks.nomikai",
+  "appName": "飲み会アプリ",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#211f2e"
+  },
+  "android": {
+    "backgroundColor": "#211f2e"
+  }
+}
